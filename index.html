@@ -34,7 +34,6 @@
                 </svg>
             </div>
 
-            <h1 class="text-2xl font-bold text-slate-800 mb-2">HTMLファイルを開く</h1>
             <p class="text-slate-500 mb-8">iPadに保存されている .html または .htm ファイルを選択してください。</p>
 
             <!-- ファイル入力 (非表示にしてラベルでデザインする) -->
@@ -46,48 +45,27 @@
                 </svg>
                 ファイルを選択
             </label>
-
-            <p class="mt-4 text-sm text-slate-400">※データはデバイス内で処理され、外部には送信されません。</p>
         </div>
     </div>
 
     <!-- ビューア画面（読み込んだHTMLを表示する領域） -->
-    <div id="viewer-ui" class="hidden absolute inset-0 z-50 flex flex-col bg-white">
-        <!-- ヘッダーバー -->
-        <div class="h-14 bg-slate-800 text-white flex items-center justify-between px-4 shadow-md shrink-0 safe-area-top">
-            <div class="flex items-center overflow-hidden">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <span id="file-name-display" class="font-medium truncate text-sm">ファイル名.html</span>
-            </div>
-            
-            <button id="close-btn" class="ml-4 px-4 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-semibold transition-colors active:scale-95 shrink-0 flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-                閉じる
-            </button>
-        </div>
+    <div id="viewer-ui" class="hidden absolute inset-0 z-50 bg-white">
+        
+        <!-- フローティング閉じるボタン -->
+        <button id="close-btn" class="absolute bottom-6 right-6 z-50 p-3 bg-black/20 hover:bg-black/40 text-white rounded-full backdrop-blur-md transition-all active:scale-90 shadow-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
 
         <!-- iframeで安全に隔離して表示 -->
-        <iframe id="html-frame" class="flex-1 w-full bg-white border-none" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+        <iframe id="html-frame" class="w-full h-full bg-white border-none block" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
     </div>
 
     <!-- エラーメッセージ用トースト -->
     <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-red-600 text-white px-6 py-3 rounded-full shadow-lg opacity-0 transition-opacity duration-300 pointer-events-none z-50">
         エラーが発生しました。
     </div>
-
-    <style>
-        /* iOSのセーフエリア（ノッチ対応）を考慮した余白 */
-        @supports (padding-top: env(safe-area-inset-top)) {
-            .safe-area-top {
-                padding-top: env(safe-area-inset-top);
-                height: calc(3.5rem + env(safe-area-inset-top)); /* 14 (3.5rem) + safe area */
-            }
-        }
-    </style>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -96,7 +74,6 @@
             const viewerUi = document.getElementById('viewer-ui');
             const htmlFrame = document.getElementById('html-frame');
             const closeBtn = document.getElementById('close-btn');
-            const fileNameDisplay = document.getElementById('file-name-display');
             const toast = document.getElementById('toast');
 
             let currentObjectUrl = null;
@@ -112,8 +89,6 @@
                     fileInput.value = ''; // リセット
                     return;
                 }
-
-                fileNameDisplay.textContent = file.name;
 
                 try {
                     // 以前のURLがあれば解放
