@@ -2,12 +2,10 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <!-- iPadでアプリのように表示するための設定 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>HTML Viewer</title>
-    <!-- Tailwind CSSの読み込み -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* デフォルトのスクロール動作を制御 */
@@ -23,46 +21,61 @@
 </head>
 <body class="bg-slate-50 text-slate-800 h-screen w-screen overflow-hidden flex flex-col font-sans">
 
-    <!-- メイン画面（ファイル選択UI） -->
-    <div id="main-ui" class="flex-1 flex flex-col items-center justify-center p-6 transition-opacity duration-300">
-        <div class="bg-white p-10 rounded-3xl shadow-xl w-full max-w-lg text-center border border-slate-100">
+    <div id="main-ui" class="flex-1 flex flex-col items-center justify-center p-6 overflow-y-auto transition-opacity duration-300">
+        <div class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-xl text-center border border-slate-100 my-auto">
             
-            <!-- アイコン (SVG) -->
-            <div class="mx-auto w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mb-6">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <div class="mx-auto w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
                 </svg>
             </div>
 
-            <p class="text-slate-500 mb-8">iPadに保存されている .html または .htm ファイルを選択してください。</p>
+            <p class="text-slate-500 mb-6 font-medium"> .html または .htm ファイルを読み込んでください。</p>
 
-            <!-- ファイル入力 (非表示にしてラベルでデザインする) -->
-            <input type="file" id="file-input" accept=".html, .htm" class="hidden">
-            
-            <label for="file-input" class="inline-flex items-center justify-center w-full py-4 px-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl shadow-md cursor-pointer transition-colors active:scale-95">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                ファイルを選択
-            </label>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
+                <div class="flex flex-col justify-between p-4 border border-slate-200 rounded-2xl bg-slate-50/50">
+                    <div>
+                        <h3 class="font-bold text-slate-700 mb-1">ファイルから読み込む</h3>
+                        <p class="text-xs text-slate-400 mb-4">端末内のHTMLファイルを直接選択します。</p>
+                    </div>
+                    <div>
+                        <input type="file" id="file-input" accept=".html, .htm" class="hidden">
+                        <label for="file-input" class="inline-flex items-center justify-center w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-sm cursor-pointer transition-colors active:scale-95 text-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                            ファイルを選択
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex flex-col p-4 border border-slate-200 rounded-2xl bg-slate-50/50">
+                    <h3 class="font-bold text-slate-700 mb-1">テキストを貼り付けて読み込む</h3>
+                    <p class="text-xs text-slate-400 mb-2">HTMLコードをここにコピペしてください。</p>
+                    <textarea id="paste-input" class="w-full flex-1 min-h-[100px] p-2 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 resize-none mb-3" placeholder="<!DOCTYPE html>..."></textarea>
+                    <button id="paste-btn" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm transition-colors active:scale-95 text-sm flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        テキストから読み込む
+                    </button>
+                </div>
+            </div>
+
         </div>
     </div>
 
-    <!-- ビューア画面（読み込んだHTMLを表示する領域） -->
     <div id="viewer-ui" class="hidden absolute inset-0 z-50 bg-white">
         
-        <!-- フローティング閉じるボタン -->
         <button id="close-btn" class="absolute bottom-6 right-6 z-50 p-3 bg-black/20 hover:bg-black/40 text-white rounded-full backdrop-blur-md transition-all active:scale-90 shadow-lg">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
         </button>
 
-        <!-- iframeで安全に隔離して表示 -->
         <iframe id="html-frame" class="w-full h-full bg-white border-none block" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
     </div>
 
-    <!-- エラーメッセージ用トースト -->
     <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-red-600 text-white px-6 py-3 rounded-full shadow-lg opacity-0 transition-opacity duration-300 pointer-events-none z-50">
         エラーが発生しました。
     </div>
@@ -70,6 +83,9 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const fileInput = document.getElementById('file-input');
+            const pasteInput = document.getElementById('paste-input');
+            const pasteBtn = document.getElementById('paste-btn');
+            
             const mainUi = document.getElementById('main-ui');
             const viewerUi = document.getElementById('viewer-ui');
             const htmlFrame = document.getElementById('html-frame');
@@ -78,7 +94,30 @@
 
             let currentObjectUrl = null;
 
-            // ファイルが選択された時の処理
+            // 共通の表示処理 (Blobを生成してビューアを起動)
+            function loadHtmlContent(content, type = 'text/html') {
+                try {
+                    // 以前のURLがあれば解放
+                    if (currentObjectUrl) {
+                        URL.revokeObjectURL(currentObjectUrl);
+                    }
+
+                    // 文字列またはファイルからBlob URLを生成し、iframeにセット
+                    const blob = content instanceof Blob ? content : new Blob([content], { type: type });
+                    currentObjectUrl = URL.createObjectURL(blob);
+                    htmlFrame.src = currentObjectUrl;
+
+                    // UIの切り替え
+                    mainUi.classList.add('hidden');
+                    viewerUi.classList.remove('hidden');
+
+                } catch (error) {
+                    console.error('読み込みエラー:', error);
+                    showToast('ファイルの読み込みに失敗しました。');
+                }
+            }
+
+            // 1. ファイルが選択された時の処理
             fileInput.addEventListener('change', (event) => {
                 const file = event.target.files[0];
                 if (!file) return;
@@ -90,27 +129,25 @@
                     return;
                 }
 
-                try {
-                    // 以前のURLがあれば解放
-                    if (currentObjectUrl) {
-                        URL.revokeObjectURL(currentObjectUrl);
-                    }
-
-                    // ファイルをBlob URLとして生成し、iframeにセット
-                    currentObjectUrl = URL.createObjectURL(file);
-                    htmlFrame.src = currentObjectUrl;
-
-                    // UIの切り替え
-                    mainUi.classList.add('hidden');
-                    viewerUi.classList.remove('hidden');
-
-                } catch (error) {
-                    console.error('読み込みエラー:', error);
-                    showToast('ファイルの読み込みに失敗しました。');
-                }
+                loadHtmlContent(file);
 
                 // 次回同じファイルを選んでも発火するようにリセット
                 fileInput.value = '';
+            });
+
+            // 2. テキストがコピペされてボタンが押された時の処理
+            pasteBtn.addEventListener('click', () => {
+                const textContent = pasteInput.value.trim();
+                
+                if (!textContent) {
+                    showToast('HTMLコードを貼り付けてください。');
+                    return;
+                }
+
+                loadHtmlContent(textContent);
+                
+                // コピペエリアをクリアしたい場合は以下を有効にしてください
+                // pasteInput.value = '';
             });
 
             // 閉じるボタンの処理
