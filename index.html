@@ -8,14 +8,23 @@
     <title>HTML Viewer</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* デフォルトのスクロール動作を制御 */
         body {
             -webkit-tap-highlight-color: transparent;
             overscroll-behavior-y: none;
         }
-        /* iframe内のスクロールをスムーズに */
         #html-frame {
             -webkit-overflow-scrolling: touch;
+        }
+        .image-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #eef2ff;
+            color: #4338ca;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            margin: 2px;
         }
     </style>
 </head>
@@ -23,14 +32,15 @@
 
     <div id="main-ui" class="flex-1 flex flex-col items-center justify-center p-6 overflow-y-auto transition-opacity duration-300">
         <div class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-xl text-center border border-slate-100 my-auto">
-            
+
             <div class="mx-auto w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-4">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
                 </svg>
             </div>
 
-            <p class="text-slate-500 mb-6 font-medium"> .html または .htm ファイルを読み込んでください。</p>
+            <p class="text-slate-500 mb-2 font-medium"> .html または .htm ファイルを読み込んでください。</p>
+            <p class="text-slate-400 mb-6 text-xs">HTML内で参照している画像がある場合は、下の「画像を選択」から一緒に選んでください（ファイル名で自動的に紐付けます）。</p>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
                 <div class="flex flex-col justify-between p-4 border border-slate-200 rounded-2xl bg-slate-50/50">
@@ -62,11 +72,22 @@
                 </div>
             </div>
 
+            <div class="mt-6 p-4 border border-dashed border-indigo-200 rounded-2xl bg-indigo-50/40 text-left">
+                <h3 class="font-bold text-slate-700 mb-1 text-sm">画像を選択（任意・複数可）</h3>
+                <p class="text-xs text-slate-400 mb-3">HTML内の &lt;img src="ファイル名"&gt; や CSS の url(ファイル名) と、選んだ画像のファイル名が一致すると自動で埋め込まれます。</p>
+                <input type="file" id="image-input" accept="image/*" multiple class="hidden">
+                <label for="image-input" class="inline-flex items-center justify-center py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm cursor-pointer transition-colors active:scale-95 text-sm">
+                    画像を選択
+                </label>
+                <button id="clear-images-btn" class="ml-2 py-2 px-3 text-xs text-slate-400 hover:text-red-500 underline">クリア</button>
+                <div id="image-list" class="mt-3"></div>
+            </div>
+
         </div>
     </div>
 
     <div id="viewer-ui" class="hidden absolute inset-0 z-50 bg-white">
-        
+
         <button id="close-btn" class="absolute bottom-6 right-6 z-50 p-3 bg-black/20 hover:bg-black/40 text-white rounded-full backdrop-blur-md transition-all active:scale-90 shadow-lg">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -85,7 +106,10 @@
             const fileInput = document.getElementById('file-input');
             const pasteInput = document.getElementById('paste-input');
             const pasteBtn = document.getElementById('paste-btn');
-            
+            const imageInput = document.getElementById('image-input');
+            const imageList = document.getElementById('image-list');
+            const clearImagesBtn = document.getElementById('clear-images-btn');
+
             const mainUi = document.getElementById('main-ui');
             const viewerUi = document.getElementById('viewer-ui');
             const htmlFrame = document.getElementById('html-frame');
@@ -93,21 +117,107 @@
             const toast = document.getElementById('toast');
 
             let currentObjectUrl = null;
+            // ファイル名(小文字化) -> data URL のマップ
+            let imageMap = {};
+
+            // ---- 画像選択の処理 ----
+            imageInput.addEventListener('change', async (event) => {
+                const files = Array.from(event.target.files || []);
+                if (!files.length) return;
+
+                for (const file of files) {
+                    try {
+                        const dataUrl = await readFileAsDataURL(file);
+                        // フルネームと、拡張子を除いた名前の両方をキーとして登録しておくと
+                        // 相対パス指定(images/foo.png 等)の揺れにもある程度対応できる
+                        imageMap[file.name.toLowerCase()] = dataUrl;
+                    } catch (err) {
+                        console.error('画像読み込みエラー:', err);
+                    }
+                }
+                renderImageList();
+                imageInput.value = '';
+            });
+
+            clearImagesBtn.addEventListener('click', () => {
+                imageMap = {};
+                renderImageList();
+            });
+
+            function renderImageList() {
+                const names = Object.keys(imageMap);
+                if (!names.length) {
+                    imageList.innerHTML = '<p class="text-xs text-slate-300">選択された画像はありません。</p>';
+                    return;
+                }
+                imageList.innerHTML = names.map(n => `<span class="image-chip">🖼 ${n}</span>`).join('');
+            }
+            renderImageList();
+
+            function readFileAsDataURL(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            // HTML文字列中の画像参照を、選択済み画像のdata URLに置き換える
+            function embedImages(htmlString) {
+                if (!Object.keys(imageMap).length) return htmlString;
+
+                // src="..." / href="..." の参照 (拡張子っぽいものだけ対象)
+                htmlString = htmlString.replace(
+                    /(\ssrc\s*=\s*["'])([^"']+)(["'])/gi,
+                    (match, pre, path, post) => {
+                        const matched = matchImage(path);
+                        return matched ? `${pre}${matched}${post}` : match;
+                    }
+                );
+
+                // CSS の url(...) 参照 (style属性・<style>タグ両方に対応)
+                htmlString = htmlString.replace(
+                    /url\(\s*(['"]?)([^'")]+)\1\s*\)/gi,
+                    (match, quote, path) => {
+                        const matched = matchImage(path);
+                        return matched ? `url(${quote}${matched}${quote})` : match;
+                    }
+                );
+
+                return htmlString;
+            }
+
+            // パス文字列からファイル名部分を取り出し、imageMapと突き合わせる
+            function matchImage(path) {
+                const trimmed = path.trim();
+                // 既にdata:やhttp(s):のものは対象外
+                if (/^(data:|https?:|\/\/)/i.test(trimmed)) return null;
+
+                const fileName = trimmed.split('/').pop().split('?')[0].split('#')[0].toLowerCase();
+                return imageMap[fileName] || null;
+            }
 
             // 共通の表示処理 (Blobを生成してビューアを起動)
-            function loadHtmlContent(content, type = 'text/html') {
+            async function loadHtmlContent(content) {
                 try {
-                    // 以前のURLがあれば解放
                     if (currentObjectUrl) {
                         URL.revokeObjectURL(currentObjectUrl);
                     }
 
-                    // 文字列またはファイルからBlob URLを生成し、iframeにセット
-                    const blob = content instanceof Blob ? content : new Blob([content], { type: type });
+                    let htmlString;
+                    if (content instanceof Blob) {
+                        htmlString = await content.text();
+                    } else {
+                        htmlString = content;
+                    }
+
+                    htmlString = embedImages(htmlString);
+
+                    const blob = new Blob([htmlString], { type: 'text/html' });
                     currentObjectUrl = URL.createObjectURL(blob);
                     htmlFrame.src = currentObjectUrl;
 
-                    // UIの切り替え
                     mainUi.classList.add('hidden');
                     viewerUi.classList.remove('hidden');
 
@@ -122,41 +232,33 @@
                 const file = event.target.files[0];
                 if (!file) return;
 
-                // 拡張子の簡易チェック
                 if (!file.name.toLowerCase().endsWith('.html') && !file.name.toLowerCase().endsWith('.htm')) {
                     showToast('HTMLファイルを選択してください。');
-                    fileInput.value = ''; // リセット
+                    fileInput.value = '';
                     return;
                 }
 
                 loadHtmlContent(file);
-
-                // 次回同じファイルを選んでも発火するようにリセット
                 fileInput.value = '';
             });
 
             // 2. テキストがコピペされてボタンが押された時の処理
             pasteBtn.addEventListener('click', () => {
                 const textContent = pasteInput.value.trim();
-                
+
                 if (!textContent) {
                     showToast('HTMLコードを貼り付けてください。');
                     return;
                 }
 
                 loadHtmlContent(textContent);
-                
-                // コピペエリアをクリアしたい場合は以下を有効にしてください
-                // pasteInput.value = '';
             });
 
             // 閉じるボタンの処理
             closeBtn.addEventListener('click', () => {
-                // UIの切り替え
                 viewerUi.classList.add('hidden');
                 mainUi.classList.remove('hidden');
 
-                // iframeの内容をクリア（メモリ解放）
                 htmlFrame.src = 'about:blank';
                 if (currentObjectUrl) {
                     URL.revokeObjectURL(currentObjectUrl);
@@ -164,12 +266,11 @@
                 }
             });
 
-            // トースト（エラーメッセージ）表示関数
             let toastTimeout;
             function showToast(message) {
                 toast.textContent = message;
                 toast.classList.remove('opacity-0');
-                
+
                 clearTimeout(toastTimeout);
                 toastTimeout = setTimeout(() => {
                     toast.classList.add('opacity-0');
